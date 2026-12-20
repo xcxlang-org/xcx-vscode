@@ -3,6 +3,27 @@
 All notable changes to this extension are documented here.
 Version numbers follow the supported XCX language version.
 
+## [5.0.0] - 2026-12-20
+
+XCX 5.0a support.
+
+### Added
+- Pattern matching (`match`/`when`/`if (guard)`/`else`/`end`) syntax highlighting, indentation/folding rules, hover documentation, and snippets (`match`, `matche`, `when`, `wheng`).
+- Error recovery arms (`on halt.error`, `on halt.fatal`, `as e`) and `halt.fatal @code` modifier highlighting, hover documentation, linter checks (`S117`, `S118`, `on halt.alert`), and snippets (`onerr`, `onfatal`, `fatalcode`).
+- SMTP mailer (`mail:` type/blocks, `.send { ... };`, `array:mail`, and `mail.escape` / `mail.render` / `mail.render_text` module calls) highlighting, Outline symbols, hover documentation, linter support, and snippets.
+- Key-value loop snippet (`forkv` for `for k, v in`), `b(...)` and full-name casts (`int(...)`, `float(...)`, `str(...)`, `bool(...)`) highlighting, `.type()` snippet (`typeof`), JSON `.delete()`/`.keys()` snippets, `serve:` `max_body`/`before`/`@before` support, `net.request` `binary = true` support, `crypto.hash(..., "sha256")`, `store.zipFiles`, and `date.ms`.
+- Linter checks for `S114` (reserved cast function names `i`/`f`/`s`/`b`), `S115` (nested `func`/`fiber` definitions), and `S208` (`yield` inside `func`), plus skipping `--- ... *---` multi-line block comments.
+
+### Changed
+- Upgraded `S112` block-terminator semicolon checks (`end;`, `then;`, `do;`, `else;`, `match ...;`, `};`) from deprecation warnings to errors, while keeping `.send { ... };` expressions valid.
+- Updated `fiberh`, `fiber`, `fiberpipe`, `handleopts`, and `handle404` snippets to satisfy `S210` return requirements and explicit CORS headers.
+
+### Fixed
+- Linter false positives on multiline raw JSON, strings, grouped expressions, and chained calls.
+
+### Removed
+- PAX language, grammar, hover docs, snippets, and `.pax` file icon support (following the migration of PAX manifests to TOML `project.toml`).
+
 ## [4.4.0] - 2026-09-16
 
 XCX 4.4 support.

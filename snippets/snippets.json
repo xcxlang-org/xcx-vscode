@@ -34,6 +34,20 @@
         ],
         "description": "Cast to string: s(x)"
     },
+    "Cast bool": {
+        "prefix": "tob",
+        "body": [
+            "b(${0:value})"
+        ],
+        "description": "Cast to bool: b(x) (false only for boolean false)"
+    },
+    "Runtime type (.type())": {
+        "prefix": "typeof",
+        "body": [
+            "s: ${1:kind} = ${2:val}.type();"
+        ],
+        "description": "Get runtime type name as string (.type())"
+    },
     "--- Functions ---": {
         "prefix": "xfunc",
         "body": [
@@ -91,9 +105,10 @@
             "fiber ${1:name}(${2:s: param} -> ${3:json}) {",
             "    ${0}",
             "    yield ${4:value};",
+            "    return ${5:value};",
             "}"
         ],
-        "description": "Typed fiber — yield returns value"
+        "description": "Typed fiber — yield returns value (must return on every normal path, S210)"
     },
     "Fiber (void)": {
         "prefix": "fiberv",
@@ -111,6 +126,7 @@
             "fiber ${1:handle_name}(json: req -> json) {",
             "    ${0}",
             "    yield net.respond(200, <<< {\"status\": \"ok\"} >>>);",
+            "    return <<< {} >>>;",
             "}"
         ],
         "description": "HTTP handler fiber — signature required by serve:"
@@ -140,6 +156,7 @@
             "",
             "    fiber:${4}: ${7:step2} = ${8:check_two}(${2});",
             "    yield ${7}.next();",
+            "    return false;",
             "}"
         ],
         "description": "Fiber calling other fibers (pipeline pattern)"
@@ -228,19 +245,61 @@
     "If inline guard": {
         "prefix": "ifg",
         "body": [
-            "if (${1:!ok}) then ${0}; end"
+            "if (NOT ${1:ok}) then ${0}; end"
         ],
         "description": "Single-line inline guard"
     },
     "If guard — yield error + return": {
         "prefix": "ifguard",
         "body": [
-            "if (!${1:ok}) then",
+            "if (NOT ${1:ok}) then",
             "    yield net.respond(${2:401}, <<< {\"error\": \"${3:Unauthorized}\"} >>>);",
-            "    return;",
+            "    return <<< {} >>>;",
             "end"
         ],
-        "description": "Auth/validation guard with early return"
+        "description": "Auth/validation guard with early return in HTTP handler"
+    },
+    "--- Pattern Matching (match/when) ---": {
+        "prefix": "xmatch",
+        "body": [
+            "--- Pattern Matching ---"
+        ],
+        "description": "Section marker"
+    },
+    "match statement": {
+        "prefix": "match",
+        "body": [
+            "match ${1:value}",
+            "    when ${2:\"a\" | \"b\"}   ${3}",
+            "    when ${4:1,,10}       ${5}",
+            "    else                  ${0}",
+            "end"
+        ],
+        "description": "Pattern matching statement (match/when/else/end)"
+    },
+    "match expression initializer": {
+        "prefix": "matche",
+        "body": [
+            "${1:s}: ${2:label} = match ${3:value}",
+            "    when ${4:\"admin\"}   \"${5:Administrator}\";",
+            "    else                \"${0:Default}\";",
+            "end"
+        ],
+        "description": "Declaration initialized by match expression (requires else or unguarded alias, S113)"
+    },
+    "when arm": {
+        "prefix": "when",
+        "body": [
+            "when ${1:pattern}   ${0}"
+        ],
+        "description": "Pattern arm inside match"
+    },
+    "when arm with guard": {
+        "prefix": "wheng",
+        "body": [
+            "when ${1:x} if (${2:x < 0})   ${0}"
+        ],
+        "description": "Pattern arm with alias and if (guard)"
     },
     "--- Loops ---": {
         "prefix": "xloops",
@@ -285,6 +344,15 @@
         ],
         "description": "For loop over array, set or fiber"
     },
+    "For (key-value over JSON or map)": {
+        "prefix": "forkv",
+        "body": [
+            "for ${1:k}, ${2:v} in ${3:obj} do",
+            "    ${0}",
+            "end"
+        ],
+        "description": "Key-value iteration over JSON object or map"
+    },
     "For (index over array)": {
         "prefix": "foridx",
         "body": [
@@ -306,18 +374,34 @@
         "prefix": "serve",
         "body": [
             "serve: ${1:api_name} {",
-            "    port    = ${2:8080},",
-            "    host    = \"${3:0.0.0.0}\",",
-            "    workers = ${4:4},",
-            "    routes  = [",
-            "        \"GET    ${5:/api/items}\"  :: ${6:handle_get},",
-            "        \"POST   ${5:/api/items}\"  :: ${7:handle_post},",
+            "    port     = ${2:8080},",
+            "    host     = \"${3:0.0.0.0}\",",
+            "    workers  = ${4:4},",
+            "    max_body = ${5:10485760},",
+            "    routes   = [",
+            "        \"GET    ${6:/api/items}\"  :: ${7:handle_get},",
+            "        \"POST   ${6:/api/items}\"  :: ${8:handle_post},",
             "        \"OPTIONS *\"               :: handle_options,",
             "        \"*\"                       :: handle_404",
             "    ]",
             "}"
         ],
-        "description": "HTTP serve block — terminal expression"
+        "description": "HTTP serve block — terminal statement"
+    },
+    "serve block with before hooks": {
+        "prefix": "servebefore",
+        "body": [
+            "serve: ${1:api_name} {",
+            "    port   = ${2:8080},",
+            "    host   = \"${3:127.0.0.1}\",",
+            "    before = [${4:log_request}],",
+            "    routes = [",
+            "        \"GET ${5:/public}\" :: ${6:handle_public},",
+            "        \"GET ${7:/users}\"  :: ${8:handle_users} @before(${9:check_auth})",
+            "    ]",
+            "}"
+        ],
+        "description": "HTTP serve block with global and per-route before-hooks"
     },
     "net.respond": {
         "prefix": "respond",
@@ -346,19 +430,23 @@
         "prefix": "handleopts",
         "body": [
             "fiber handle_options(json: req -> json) {",
-            "    yield net.respond(204, <<< {} >>>, [",
+            "    yield net.respond(204, \"\", [",
+            "        \"Access-Control-Allow-Origin\"  :: \"${1:https://client.example}\",",
             "        \"Access-Control-Allow-Methods\" :: \"GET, POST, DELETE, PATCH, OPTIONS\",",
-            "        \"Access-Control-Allow-Headers\" :: \"Content-Type, Authorization, X-CSRF-TOKEN\"",
+            "        \"Access-Control-Allow-Headers\" :: \"Content-Type, Authorization, X-CSRF-TOKEN\",",
+            "        \"Vary\"                         :: \"Origin\"",
             "    ]);",
+            "    return <<< {} >>>;",
             "}"
         ],
-        "description": "CORS OPTIONS preflight handler"
+        "description": "Explicit CORS OPTIONS preflight handler"
     },
     "handle_404": {
         "prefix": "handle404",
         "body": [
             "fiber handle_404(json: req -> json) {",
             "    yield net.respond(404, <<< {\"error\": \"Not found\"} >>>);",
+            "    return <<< {} >>>;",
             "}"
         ],
         "description": "404 fallback handler"
@@ -414,6 +502,16 @@
             "} as ${6:resp};"
         ],
         "description": "Low-level HTTP request builder"
+    },
+    "net.request (binary)": {
+        "prefix": "netreqbin",
+        "body": [
+            "net.request {",
+            "    url    = \"${1:https://example.com/file.zip}\",",
+            "    binary = true",
+            "} as ${2:resp};"
+        ],
+        "description": "Download raw binary response bytes (skips text/JSON decoding)"
     },
     "Check net response (ok guard)": {
         "prefix": "netcheck",
@@ -902,6 +1000,20 @@
         ],
         "description": "First element of JSON array (halt.error if empty)"
     },
+    "JSON .delete()": {
+        "prefix": "jdel",
+        "body": [
+            "b: ${1:removed} = ${2:obj}.delete(\"${3:path}\");"
+        ],
+        "description": "Remove field or array element at path (false if missing)"
+    },
+    "JSON .keys()": {
+        "prefix": "jkeys",
+        "body": [
+            "array:s: ${1:keys} = ${2:obj}.keys();"
+        ],
+        "description": "Get array of keys from JSON object"
+    },
     "JSON nested bind (dot path)": {
         "prefix": "jbindpath",
         "body": [
@@ -920,14 +1032,14 @@
     "Array declaration": {
         "prefix": "array",
         "body": [
-            "array:${1|i,f,s,b,json|}: ${2:name} {${0}}"
+            "array:${1|i,f,s,b,json,mail|}: ${2:name} {${0}}"
         ],
-        "description": "Array declaration (includes array:json)"
+        "description": "Array declaration (includes array:json and array:mail)"
     },
     "Array empty": {
         "prefix": "arraye",
         "body": [
-            "array:${1|i,f,s,b,json|}: ${2:name} {}"
+            "array:${1|i,f,s,b,json,mail|}: ${2:name} {}"
         ],
         "description": "Empty array"
     },
@@ -1241,6 +1353,31 @@
         ],
         "description": "Fatal — immediately terminates entire VM"
     },
+    "halt.fatal @code": {
+        "prefix": "fatalcode",
+        "body": [
+            "halt.fatal @code ${1:2} >! \"${2:message}\";"
+        ],
+        "description": "Fatal halt with custom exit code (1..255)"
+    },
+    "on halt.error recovery arm": {
+        "prefix": "onerr",
+        "body": [
+            "on halt.error as ${1:e};",
+            "    ${0}",
+            "end"
+        ],
+        "description": "Recoverable halt.error arm at the tail of a fiber body"
+    },
+    "on halt.fatal cleanup arm": {
+        "prefix": "onfatal",
+        "body": [
+            "on halt.fatal as ${1:e};",
+            "    ${0}",
+            "end"
+        ],
+        "description": "Cleanup arm for halt.fatal at the tail of a fiber body"
+    },
     "Safe divide": {
         "prefix": "safediv",
         "body": [
@@ -1333,6 +1470,82 @@
         ],
         "description": "Zip and unzip operations"
     },
+    "store.zipFiles": {
+        "prefix": "storezipfiles",
+        "body": [
+            "b: ${1:packed} = store.zipFiles(${2:files}, \"${3:release.zip}\");"
+        ],
+        "description": "Create ZIP archive containing exactly the listed files"
+    },
+    "--- Mail (SMTP & Templates) ---": {
+        "prefix": "xmail",
+        "body": [
+            "--- Mail ---"
+        ],
+        "description": "Section marker"
+    },
+    "mail declaration": {
+        "prefix": "mail",
+        "body": [
+            "mail: ${1:out} {",
+            "    host    = \"${2:smtp.example.com}\",",
+            "    port    = ${3:587},",
+            "    tls     = \"${4|starttls,implicit|}\",",
+            "    user    = env.get(\"${5:SMTP_USER}\"),",
+            "    pass    = env.get(\"${6:SMTP_PASS}\"),",
+            "    from    = \"${7:Example <noreply@example.com>}\",",
+            "    allow   = [\"${8:example.com}\"],",
+            "    rate    = ${9:100},",
+            "    retries = ${10:0}",
+            "}"
+        ],
+        "description": "SMTP mailer declaration"
+    },
+    "mail declaration (local plaintext)": {
+        "prefix": "maillocal",
+        "body": [
+            "mail: ${1:local} {",
+            "    host            = \"127.0.0.1\",",
+            "    port            = ${2:1025},",
+            "    allow_plaintext = true,",
+            "    from            = \"${3:test@example.com}\",",
+            "    allow           = [\"${4:example.com}\"]",
+            "}"
+        ],
+        "description": "Local loopback plaintext SMTP mailer for testing"
+    },
+    "mailer.send": {
+        "prefix": "mailsend",
+        "body": [
+            "yield ${1:out}.send {",
+            "    to      = [\"${2:alice@example.com}\"],",
+            "    subject = \"${3:Subject}\",",
+            "    text    = \"${4:Message body.}\"",
+            "} as ${5:receipt};"
+        ],
+        "description": "Send email inside a fiber (omit yield in top-level/func)"
+    },
+    "mail.render": {
+        "prefix": "mailrender",
+        "body": [
+            "s: ${1:html} = mail.render(${2:template}, ${3:data});"
+        ],
+        "description": "Render HTML template with JSON data (HTML-escaped)"
+    },
+    "mail.render_text": {
+        "prefix": "mailrendertext",
+        "body": [
+            "s: ${1:txt} = mail.render_text(${2:template}, ${3:data});"
+        ],
+        "description": "Render plain-text template with JSON data"
+    },
+    "mail.escape": {
+        "prefix": "mailescape",
+        "body": [
+            "s: ${1:safe} = mail.escape(${2:value});"
+        ],
+        "description": "Escape HTML special characters (&, <, >, \", ')"
+    },
     "--- Crypto ---": {
         "prefix": "xcrypto",
         "body": [
@@ -1353,6 +1566,13 @@
             "s: ${1:hash} = crypto.hash(${2:password}, \"bcrypt\");"
         ],
         "description": "Hash with bcrypt"
+    },
+    "crypto.hash (sha256)": {
+        "prefix": "cryptosha256",
+        "body": [
+            "s: ${1:digest} = crypto.hash(${2:data}, \"sha256\");"
+        ],
+        "description": "Compute SHA-256 hex digest (64 lowercase hex chars)"
     },
     "crypto.hash (base64 encode)": {
         "prefix": "cryptob64enc",
@@ -1440,7 +1660,8 @@
             "i: ${4:day} = ${2:d}.day;",
             "i: ${5:hr}  = ${2:d}.hour;",
             "i: ${6:min} = ${2:d}.minute;",
-            "i: ${7:sec} = ${2:d}.second;"
+            "i: ${7:sec} = ${2:d}.second;",
+            "i: ${8:ms}  = ${2:d}.ms;"
         ],
         "description": "Access all date/time fields (read-only integers)"
     },

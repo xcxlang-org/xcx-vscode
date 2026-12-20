@@ -68,12 +68,12 @@
         ]
     ],
     "indentationRules": {
-        "increaseIndentPattern": "^\\s*.*\\b(then|do)\\s*;?\\s*$|^\\s*.*\\{\\s*;?\\s*$|^\\s*.*\\[\\s*$|^\\s*else\\s*;?\\s*$",
+        "increaseIndentPattern": "^\\s*.*\\b(then|do)\\s*;?\\s*$|^\\s*.*\\{\\s*;?\\s*$|^\\s*.*\\[\\s*$|^\\s*else\\s*;?\\s*$|^\\s*(?:(?:const\\s+)?[a-zA-Z][a-zA-Z0-9_]*\\s*:\\s*[a-zA-Z][a-zA-Z0-9_]*\\s*=\\s*)?match\\b.*$|^\\s*on\\s+halt\\.(?:error|fatal)(?:\\s+as\\s+[a-zA-Z][a-zA-Z0-9_]*)?\\s*;?\\s*$",
         "decreaseIndentPattern": "^\\s*(end\\s*;?|\\}\\s*;?|\\]\\s*;?|else\\s*;?)\\s*$"
     },
     "onEnterRules": [
         {
-            "beforeText": "\\b(then|do)\\s*;?\\s*$|\\{\\s*;?\\s*$",
+            "beforeText": "\\b(then|do)\\s*;?\\s*$|\\{\\s*;?\\s*$|^\\s*(?:(?:const\\s+)?[a-zA-Z][a-zA-Z0-9_]*\\s*:\\s*[a-zA-Z][a-zA-Z0-9_]*\\s*=\\s*)?match\\b.*$|^\\s*on\\s+halt\\.(?:error|fatal)(?:\\s+as\\s+[a-zA-Z][a-zA-Z0-9_]*)?\\s*;?\\s*$",
             "action": {
                 "indent": "indent"
             }
@@ -87,7 +87,7 @@
     ],
     "folding": {
         "markers": {
-            "start": "\\b(func|fiber|if|while|for|serve)\\b",
+            "start": "\\b(func|fiber|if|while|for|match|serve|mail|database|table|map)\\b|^\\s*on\\s+halt\\.(?:error|fatal)\\b",
             "end": "^\\s*(end|\\})\\s*;?"
         }
     },

@@ -1,8 +1,8 @@
 {
     "name": "xcx-vscode",
     "displayName": "XCX Language Support",
-    "description": "Rich language support for XCX 4.4 — syntax highlighting, hover documentation, outline, snippets, diagnostics.",
-    "version": "4.4.0",
+    "description": "Rich language support for XCX 5.0a — syntax highlighting, hover documentation, outline, snippets, diagnostics.",
+    "version": "5.0.0",
     "publisher": "xcxlang-org",
     "repository": {
         "type": "git",
@@ -24,19 +24,20 @@
     ],
     "keywords": [
         "xcx",
-        "xcx4",
-        "xcx4.4",
+        "xcx5",
+        "xcx5.0",
+        "xcx5.0a",
         "programming language",
         "fiber",
         "coroutine",
-        "pax",
+        "match",
+        "mail",
         "perf",
         "database",
         "sqlite"
     ],
     "activationEvents": [
-        "onLanguage:xcx",
-        "onLanguage:pax"
+        "onLanguage:xcx"
     ],
     "main": "./extension.js",
     "contributes": {
@@ -46,7 +47,7 @@
                 "xcx.linter.enabled": {
                     "type": "boolean",
                     "default": true,
-                    "description": "Enable real-time XCX diagnostics (missing semicolons, missing then;/do;, unclosed <<< blocks, malformed yield from)."
+                    "description": "Enable real-time XCX 5.0 diagnostics (missing semicolons, S112 block semicolons, S114/S115/S117/S118/S208 checks, missing then/do, unclosed <<< blocks, malformed yield from)."
                 }
             }
         },
@@ -65,21 +66,6 @@
                     "light": "images/icon.png",
                     "dark": "images/icon.png"
                 }
-            },
-            {
-                "id": "pax",
-                "aliases": [
-                    "PAX",
-                    "pax"
-                ],
-                "extensions": [
-                    ".pax"
-                ],
-                "configuration": "./pax-configuration.json",
-                "icon": {
-                    "light": "images/paxLogo.png",
-                    "dark": "images/paxLogo.png"
-                }
             }
         ],
         "grammars": [
@@ -87,20 +73,11 @@
                 "language": "xcx",
                 "scopeName": "source.xcx",
                 "path": "./syntaxes/xcx.tmLanguage.json"
-            },
-            {
-                "language": "pax",
-                "scopeName": "source.pax",
-                "path": "./syntaxes/pax.tmLanguage.json"
             }
         ],
         "snippets": [
             {
                 "language": "xcx",
-                "path": "./snippets/snippets.json"
-            },
-            {
-                "language": "pax",
                 "path": "./snippets/snippets.json"
             }
         ],
@@ -113,7 +90,8 @@
         ]
     },
     "scripts": {
-        "package": "vsce package"
+        "package": "vsce package",
+        "test": "node --test tests/linter.test.js"
     },
     "devDependencies": {
         "@vscode/vsce": "^2.19.0",

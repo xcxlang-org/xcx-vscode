@@ -1,19 +1,18 @@
 # XCX Language Support
 
-Rich language support for the **XCX 4.4** programming language in Visual Studio Code.
+Rich language support for the **XCX 5.0a** programming language in Visual Studio Code.
 
 [🌐 Website](https://xcxlang.com) · [📦 PAX Registry](https://pax.xcxlang.com) · [▶ Playground](https://playground.xcxlang.com) · [GitHub](https://github.com/xcxlang-org/xcx) · [VS Code Marketplace](https://marketplace.visualstudio.com/items?itemName=xcxlang-org.xcx-vscode) · [Open VSX](https://open-vsx.org/extension/xcxlang-org/xcx-vscode)
 
 ## Features
 
-- **Syntax Highlighting** — comprehensive highlighting for all XCX keywords, types, operators, literals, column attributes (`@pk`, `@unique`, `@optional`, `@default`, `@fk`), terminal commands, and the `input` module. JSON inside `<<< ... >>>` raw blocks is highlighted as JSON.
-- **Hover Documentation** — hover over keywords, types, built-in modules (`net`, `store`, `crypto`, ...), column attributes and operators (`>!`, `>?`, `->`, `::`, `++`) for inline reference docs.
-- **Outline / Document Symbols** — functions, fibers, constants and `serve:` / `database:` / `table:` / `map:` blocks appear in the Outline view and breadcrumbs.
-- **Snippets** — handy snippets for all language constructs (see list below).
-- **Diagnostics (Linter)** — real-time detection of common errors: missing `then`/`do`, missing statement semicolons, unclosed `<<<` blocks, malformed `yield from`, plus deprecation warnings for semicolons after block terminators (`end;`, `then;`, `do;`, `else;`, `};`) — optional in XCX 4.4, removed in XCX 5.0. Can be disabled with the `xcx.linter.enabled` setting.
-- **Language Configuration** — bracket matching, auto-closing pairs, comment toggling (`---`), and smart indentation (`then;`/`do;`/`{` indent on Enter, `end;`/`};`/`else;` dedent).
-- **File Icons** — custom icons for `.xcx` and `.pax` files.
-- **PAX Support** — full syntax highlighting for `project.pax` and `pax.lock` files including version pins, GitHub shortcuts, dependency URLs, and metadata fields.
+- **Syntax Highlighting** — comprehensive highlighting for all XCX 5.0 keywords (`match`, `when`, `on`, ...), types (`mail`, `array:mail`, `b(...)` and full-name casts), operators (`|`, `>!`, `>?`, `->`, `::`, `++`), literals, column attributes (`@pk`, `@unique`, `@optional`, `@default`, `@fk`), decorators (`@step`, `@wait`, `@code`, `@before`), terminal commands, and built-in modules (`mail`, `net`, `store`, `crypto`, ...). JSON inside `<<< ... >>>` raw blocks is highlighted as JSON.
+- **Hover Documentation** — hover over keywords (`match`, `when`, `on`, ...), types (`mail`, ...), built-in modules, column attributes, decorators (`@code`, `@before`), and operators for inline reference docs.
+- **Outline / Document Symbols** — functions, fibers, constants and `serve:` / `database:` / `table:` / `map:` / `mail:` blocks appear in the Outline view and breadcrumbs.
+- **Snippets** — handy snippets for all XCX 5.0 language constructs (`match`/`when`, `on halt.*`, `mail:`/`.send`, `for k, v in`, etc.).
+- **Diagnostics (Linter)** — real-time detection of common XCX 5.0 errors: missing semicolons, forbidden block semicolons (`S112` on `end;`, `then;`, `do;`, `else;`, `};`, while allowing `send { ... };`), `S114` reserved cast names, `S115` nested definitions, `S117`/`S118` `@code` checks, `S208` `yield` inside `func`, `on halt.alert`, missing `then`/`do`, unclosed `<<<` blocks, and malformed `yield from`. Can be disabled with `xcx.linter.enabled`.
+- **Language Configuration** — bracket matching, auto-closing pairs, comment toggling (`---`), and smart indentation (`then`/`do`/`match`/`on halt.*`/`{` indent on Enter; `end`/`}`/`else` dedent).
+- **File Icons** — custom icon for `.xcx` files.
 
 ---
 

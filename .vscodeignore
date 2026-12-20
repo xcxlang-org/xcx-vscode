@@ -1,4 +1,5 @@
 .vscode/**
+.video_agent/**
 .git/**
 .github/**
 .gitignore
@@ -21,8 +22,3 @@ docs/**
 **/*.vsix
 .vscode-test/**
 
-# Branding assets not used by the extension itself
-images/banner.png
-images/logo.svg
-images/new-pax.svg
-images/paxLogo.svg
